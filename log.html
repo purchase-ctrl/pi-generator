@@ -31,6 +31,7 @@
 
   <div class="log-toolbar">
     <input id="search" placeholder="Search PI number or buyer…">
+    <select id="creatorFilter" title="Filter by who created the PI"><option value="">Created by: everyone</option></select>
     <span class="log-count" id="count"></span>
   </div>
 
@@ -47,15 +48,35 @@ let isAdmin = false;
 let currentUserName = '';
 let cancelReasons = {};   // { piId: reason } — only holds the reasons this person may see (their own PIs; everything for admins)
 
+/* "Created by" filter: one entry per creator name (matched ignoring capital letters / extra spaces), plus "My PIs". */
+const creatorKey = r => (r.createdBy || '').trim().replace(/\s+/g,' ').toLowerCase() || '(unknown)';
+function buildCreatorFilter(){
+  const sel = document.getElementById('creatorFilter');
+  const keep = sel.value;
+  const names = {}, counts = {};
+  allRecords.forEach(r => {
+    const k = creatorKey(r);
+    if(!names[k]) names[k] = (r.createdBy || '').trim() || '(unknown)';
+    counts[k] = (counts[k]||0) + 1;
+  });
+  const mine = allRecords.filter(r => r.userId === currentUserId).length;
+  sel.innerHTML = '<option value="">Created by: everyone</option>' +
+    `<option value="__mine__">My PIs (${mine})</option>` +
+    Object.keys(names).sort((a,b) => names[a].localeCompare(names[b])).map(k => `<option value="${escHtml(k)}">${escHtml(names[k])} (${counts[k]})</option>`).join('');
+  sel.value = Array.from(sel.options).some(o => o.value === keep) ? keep : '';
+}
+
 function render(filter){
   const all = allRecords;
   const f = (filter||'').toLowerCase();
+  const by = document.getElementById('creatorFilter').value;
   const rows = all.filter(r =>
-    !f ||
-    r.piNumber.toLowerCase().includes(f) ||
-    r.buyerName.toLowerCase().includes(f)
+    (!f ||
+      r.piNumber.toLowerCase().includes(f) ||
+      r.buyerName.toLowerCase().includes(f)) &&
+    (!by || (by === '__mine__' ? r.userId === currentUserId : creatorKey(r) === by))
   );
-  document.getElementById('count').textContent = `${rows.length} of ${all.length} PI${all.length===1?'':'s'}`;
+  document.getElementById('count').textContent = (by || f) ? `${rows.length} of ${all.length} PI${all.length===1?'':'s'}` : `${all.length} PI${all.length===1?'':'s'}`;
 
   const wrap = document.getElementById('tableWrap');
   if(all.length===0){
@@ -63,7 +84,7 @@ function render(filter){
     return;
   }
   if(rows.length===0){
-    wrap.innerHTML = `<div class="empty-state">No matches for "${escHtml(filter)}".</div>`;
+    wrap.innerHTML = `<div class="empty-state">No PIs match${filter ? ` "${escHtml(filter)}"` : ''}${by ? ' for this creator' : ''}.</div>`;
     return;
   }
 
@@ -107,6 +128,7 @@ async function handleCancel(id){
   if(await cancelRecord(id, reason)){
     allRecords = await getLogSummary();
     cancelReasons = await getCancelReasons();
+    buildCreatorFilter();
     render(document.getElementById('search').value);
   }
 }
@@ -116,11 +138,13 @@ async function handleDelete(id){
   if(confirm(`Delete ${label}? This can't be undone.`)){
     await deleteRecord(id);
     allRecords = await getLogSummary();
+    buildCreatorFilter();
     render(document.getElementById('search').value);
   }
 }
 
 document.getElementById('search').addEventListener('input', e => render(e.target.value));
+document.getElementById('creatorFilter').addEventListener('change', () => render(document.getElementById('search').value));
 
 (async function init(){
   const session = await requireAuth();
@@ -131,6 +155,7 @@ document.getElementById('search').addEventListener('input', e => render(e.target
   if(isAdmin) document.getElementById('adminNote').style.display = 'inline';
   allRecords = await getLogSummary();
   cancelReasons = await getCancelReasons();
+  buildCreatorFilter();
   render('');
 })();
 </script>
