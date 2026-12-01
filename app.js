@@ -277,7 +277,15 @@ async function getIsAdmin(userId){
   if(error || !data) return false;
   return !!data.is_admin;
 }
+/* Opens one PI. Anyone signed in may VIEW any PI: get_pi() (supabase-add-view-all.sql) returns it regardless of who
+   made it. Editing / cancelling / deleting stay limited to the creator and admins by the table's own policies.
+   If get_pi() is not installed yet, falls back to the old behaviour (your own PIs only; admins see all). */
 async function getRecord(id){
+  const viaFn = await sb.rpc('get_pi', { p_id: id });
+  if(!viaFn.error){
+    const row = Array.isArray(viaFn.data) ? viaFn.data[0] : viaFn.data;
+    return row ? rowToRecord(row) : null;
+  }
   const { data, error } = await sb.from('pis').select('*').eq('id', id).maybeSingle();
   if(error || !data) return null;
   return rowToRecord(data);
