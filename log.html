@@ -26,7 +26,7 @@
 <div class="page-wrap">
   <div class="page-head">
     <h2>③ PI Log</h2>
-    <p>Every Proforma Invoice the team has generated shows up here. Opening, editing, or deleting one is limited to whoever created it. <span id="adminNote" style="display:none;color:var(--coral);font-weight:600;">You're an admin — you can open, edit, and delete any PI.</span></p>
+    <p>Every Proforma Invoice the team has generated shows up here. Anyone can open (View) any PI; editing, cancelling and deleting is limited to whoever created it. <span id="adminNote" style="display:none;color:var(--coral);font-weight:600;">You're an admin — you can edit, cancel and delete any PI.</span></p>
   </div>
 
   <div class="log-toolbar">
@@ -106,13 +106,13 @@ function render(filter){
             <td data-label="Buyer">${escHtml(r.buyerName)}</td>
             <td data-label="Created by">${escHtml(r.createdBy)}</td>
             <td data-label="Actions">
-              ${mine ? `<div class="log-actions">
+              <div class="log-actions">
                 <a href="preview.html?id=${encodeURIComponent(r.id)}">View</a>
-                ${cx ? '' : `<a href="index.html?id=${encodeURIComponent(r.id)}">Edit</a>`}
+                ${mine ? `${cx ? '' : `<a href="index.html?id=${encodeURIComponent(r.id)}">Edit</a>`}
                 <a href="bom-sheet.html?pi=${encodeURIComponent(r.id)}">BOM</a>
                 ${cx ? '' : `<button class="del" onclick="handleCancel('${r.id}')">Cancel PI</button>`}
-                <button class="del" onclick="handleDelete('${r.id}')">Delete</button>
-              </div>` : `<span style="font-size:.75rem;color:var(--muted);">— not yours —</span>`}
+                <button class="del" onclick="handleDelete('${r.id}')">Delete</button>` : ''}
+              </div>
             </td>
           </tr>`;
         }).join('')}

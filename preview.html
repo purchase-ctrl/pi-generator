@@ -194,6 +194,7 @@ function renderInvoice(r){
     document.getElementById('editLink').href = 'index.html?id=' + encodeURIComponent(r.id);
   } else {
     document.getElementById('editLink').style.display = 'none';
+    document.getElementById('bomLink').style.display = 'none';   // read-only view of someone else's PI
   }
   if(r.cancelledAt){
     document.getElementById('editLink').style.display = 'none';
@@ -213,6 +214,10 @@ function renderInvoice(r){
   }
   if(r.piType){ const tn = document.getElementById('typeNote'); tn.style.display = ''; tn.innerHTML = 'PI type: <b>' + escHtml(r.piType) + '</b> <span style="color:var(--muted);">(not printed on the PI)</span>'; }
   document.getElementById('bomLink').href = 'bom-sheet.html?pi=' + encodeURIComponent(r.id);
+  if(r.userId !== session.user.id && !isAdmin){
+    const vn = document.getElementById('typeNote'); vn.style.display = '';
+    vn.innerHTML = (r.piType ? 'PI type: <b>' + escHtml(r.piType) + '</b> · ' : '') + '<b>View only</b> — created by ' + escHtml(r.createdBy || 'another user') + '. Only the creator or an admin can edit or cancel it.';
+  }
   renderInvoice(r);
   /* The browser uses the page title as the default file name when saving as PDF: "PI -005 - Brand name". */
   const clean = t => String(t||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
