@@ -179,6 +179,7 @@ table.items tbody td{padding:10px 8px;font-size:.85rem;border-bottom:1px solid v
 /* ---------- Log page ---------- */
 .log-toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
 .log-toolbar input{max-width:280px;}
+.log-toolbar select{width:auto;min-width:200px;max-width:260px;}
 .log-count{font-size:.78rem;color:var(--muted);}
 .log-table-wrap{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;}
 table.log{width:100%;border-collapse:collapse;}
